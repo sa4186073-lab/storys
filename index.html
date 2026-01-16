@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الحكواتي | قصص للأطفال</title>
+    
+    <!-- Fonts: Tajawal (Rounded & Friendly) -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        magic: {
+                            100: '#E0C3FC',
+                            300: '#BB86FC',
+                            500: '#9D4EDD', // Vivid Purple
+                            700: '#5A189A',
+                            900: '#240046', // Deep Night
+                        },
+                        star: '#FFD700',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'twinkle': 'twinkle 4s ease-in-out infinite',
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        twinkle: {
+                            '0%, 100%': { opacity: '0.5', transform: 'scale(1)' },
+                            '50%': { opacity: '1', transform: 'scale(1.2)' },
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.9)' },
+                            '100%': { transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "react": "https://esm.sh/react@18.2.0",
+                "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+                "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            background-color: #10002b;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        /* Magical Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #240046; }
+        ::-webkit-scrollbar-thumb { background: #9D4EDD; border-radius: 10px; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .story-text {
+            line-height: 2;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            BookOpen, Star, Sparkles, Wand2, RefreshCw, 
+            Settings, Key, Rocket, Heart, Smile, Moon, Sun, 
+            Cat, User, Volume2, Copy
+        } from 'lucide-react';
+
+        // --- Mock Data (For Demo Mode) ---
+        const MOCK_STORIES = [
+            `كان يا مكان، في قديم الزمان، كان هناك طفل ذكي اسمه [الاسم]. كان [الاسم] يحب استكشاف الغابة القريبة من منزله. في يوم من الأيام، وجد عصفوراً صغيراً قد سقط من عشه.
+            
+            قرر [الاسم] أن يساعد العصفور، لكن الشجرة كانت عالية جداً! تذكر [الاسم] كلام أمه عن أهمية "المحاولة وعدم اليأس". بحث حوله ووجد سلماً خشبياً قديماً.
+            
+            بكل شجاعة، صعد [الاسم] السلم وأعاد العصفور إلى أمه التي كانت تزقزق بفرح. شعر [الاسم] بسعادة كبيرة لأنه ساعد كائناً صغيراً، وتعلم أن الشجاعة والرحمة تجعل العالم مكاناً أجمل.`,
+            
+            `في مدينة الألعاب السحرية، كان [الاسم] يتجول بابتسامة عريضة. فجأة، رأى صديقه حزيناً لأنه أضاع دميته المفضلة.
+            
+            توقف [الاسم] عن اللعب فوراً، وقال لصديقه: "لا تحزن، سأساعدك في البحث عنها!". بحثا سوياً تحت المقاعد وخلف الألعاب الملونة.
+            
+            وأخيراً، وجد [الاسم] الدمية قرب بائع الحلوى. فرح الصديق جداً وشكر [الاسم]. في ذلك اليوم، عرف [الاسم] أن مساعدة الأصدقاء هي أجمل لعبة في العالم.`
+        ];
+
+        // --- Components ---
+
+        function App() {
+            // Inputs
+            const [childName, setChildName] = useState('');
+            const [gender, setGender] = useState('boy'); // boy | girl
+            const [hero, setHero] = useState('');
+            const [value, setValue] = useState('الصدق');
+            
+            // System
+            const [story, setStory] = useState('');
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [showSettings, setShowSettings] = useState(false);
+            const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
+            
+            const VALUES = ['الصدق', 'الشجاعة', 'التعاون', 'بر الوالدين', 'الصبر', 'الكرم'];
+            const HEROES = [
+                { id: 'astronaut', name: 'رائد فضاء', icon: Rocket },
+                { id: 'knight', name: 'فارس شجاع', icon: Star },
+                { id: 'friend', name: 'صديق الحيوانات', icon: Cat },
+                { id: 'wizard', name: 'ساحر طيب', icon: Wand2 },
+            ];
+
+            const saveApiKey = (key) => {
+                setApiKey(key);
+                localStorage.setItem('gemini_api_key', key);
+            };
+
+            const generateStory = async () => {
+                if (!childName) return;
+                setIsGenerating(true);
+                setStory('');
+
+                // 1. Demo Mode
+                if (!apiKey) {
+                    setTimeout(() => {
+                        const randomStory = MOCK_STORIES[Math.floor(Math.random() * MOCK_STORIES.length)];
+                        // Simple replace for demo
+                        const processed = randomStory.replace(/\[الاسم\]/g, childName);
+                        setStory(processed);
+                        setIsGenerating(false);
+                    }, 2000);
+                    return;
+                }
+
+                // 2. Real AI
+                const genderTerm = gender === 'boy' ? 'ولد' : 'بنت';
+                const prompt = `اكتب قصة أطفال قصيرة، ممتعة، وبريئة.
+                البطل: طفل اسمه "${childName}" (النوع: ${genderTerm}).
+                الشخصية/الثيم: ${hero || 'طفل مغامر'}.
+                القيمة الأخلاقية التي تعلمها القصة: ${value}.
+                
+                التعليمات:
+                - ابدأ بـ "كان يا مكان".
+                - لغة عربية بسيطة وسهلة للأطفال.
+                - أضف بعض الحوارات الممتعة.
+                - النهاية سعيدة وواضحة الدرس.
+                - لا تستخدم كلمات معقدة.
+                - الطول: حوالي 150 كلمة.`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await response.json();
+                    if (data.error) throw new Error(data.error.message);
+                    setStory(data.candidates?.[0]?.content?.parts?.[0]?.text);
+                } catch (error) {
+                    setStory("عذراً يا صديقي، الحكواتي متعب قليلاً الآن. (تأكد من مفتاح الذكاء الاصطناعي)");
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            // Background Stars Generation
+            const [stars, setStars] = useState([]);
+            useEffect(() => {
+                const newStars = Array.from({ length: 20 }).map((_, i) => ({
+                    id: i,
+                    left: Math.random() * 100 + '%',
+                    top: Math.random() * 100 + '%',
+                    delay: Math.random() * 5 + 's',
+                    size: Math.random() * 3 + 2 + 'px'
+                }));
+                setStars(newStars);
+            }, []);
+
+            return (
+                <div className="min-h-screen relative font-sans text-white overflow-hidden selection:bg-magic-500 selection:text-white">
+                    
+                    {/* Dynamic Background */}
+                    <div className="fixed inset-0 bg-gradient-to-b from-[#10002b] via-[#240046] to-[#3c096c] -z-20"></div>
+                    
+                    {/* Floating Stars */}
+                    {stars.map(s => (
+                        <div key={s.id} className="absolute rounded-full bg-star animate-twinkle" 
+                             style={{
+                                 left: s.left, top: s.top, 
+                                 width: s.size, height: s.size, 
+                                 animationDelay: s.delay 
+                             }}>
+                        </div>
+                    ))}
+                    
+                    {/* Header */}
+                    <header className="p-6 flex justify-between items-center relative z-10">
+                        <div className="flex items-center gap-3 animate-float">
+                            <div className="bg-magic-500 p-3 rounded-2xl shadow-[0_0_20px_rgba(157,78,221,0.5)]">
+                                <BookOpen className="w-8 h-8 text-white" />
+                            </div>
+                            <div>
+                                <h1 className="text-3xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-magic-100">الحكواتي</h1>
+                                <p className="text-xs text-magic-300">قصص سحرية قبل النوم</p>
+                            </div>
+                        </div>
+                        <button onClick={() => setShowSettings(!showSettings)} className="p-3 hover:bg-white/10 rounded-full transition-colors">
+                            <Settings className="w-6 h-6 text-magic-100" />
+                        </button>
+                    </header>
+
+                    {/* Settings Modal (API Key) */}
+                    {showSettings && (
+                        <div className="absolute top-20 left-4 right-4 md:right-auto md:left-6 md:w-80 glass-panel p-4 rounded-2xl z-50 animate-pop shadow-2xl">
+                            <h3 className="text-sm font-bold mb-2 flex items-center gap-2 text-magic-100">
+                                <Key className="w-4 h-4" /> مفتاح الذكاء (API Key)
+                            </h3>
+                            <input 
+                                type="password" 
+                                value={apiKey}
+                                onChange={(e) => saveApiKey(e.target.value)}
+                                className="w-full bg-black/30 border border-magic-500/30 rounded-lg p-2 text-xs text-white mb-2 focus:outline-none focus:border-magic-500"
+                                placeholder="ضع المفتاح هنا لقصص لا نهائية..."
+                            />
+                            <div className="text-[10px] text-gray-300">
+                                * بدون المفتاح، سأحكي لك قصصاً من ذاكرتي المحدودة.
+                            </div>
+                        </div>
+                    )}
+
+                    <main className="container mx-auto px-4 py-6 max-w-5xl grid lg:grid-cols-2 gap-8 relative z-10">
+                        
+                        {/* Control Panel */}
+                        <div className="space-y-6">
+                            
+                            {/* Intro Card */}
+                            <div className="glass-panel p-6 rounded-[2rem] text-center">
+                                <h2 className="text-xl font-bold mb-4">من هو بطل القصة؟</h2>
+                                
+                                {/* Name & Gender */}
+                                <div className="flex gap-3 mb-4">
+                                    <div className="flex-1 relative">
+                                        <input 
+                                            type="text" 
+                                            value={childName}
+                                            onChange={(e) => setChildName(e.target.value)}
+                                            placeholder="اسم الطفل (مثلاً: أحمد)"
+                                            className="w-full h-14 bg-black/20 border-2 border-magic-500/30 rounded-2xl px-12 text-lg focus:border-magic-500 focus:bg-black/40 outline-none transition-all placeholder-white/30"
+                                        />
+                                        <User className="absolute right-4 top-4 text-magic-300 w-6 h-6" />
+                                    </div>
+                                    <div className="flex bg-black/20 rounded-2xl p-1 border-2 border-magic-500/30">
+                                        <button onClick={() => setGender('boy')} className={`px-4 rounded-xl transition-all ${gender === 'boy' ? 'bg-blue-600 shadow-lg' : 'hover:bg-white/5'}`}>
+                                            <span className="text-xl">👦</span>
+                                        </button>
+                                        <button onClick={() => setGender('girl')} className={`px-4 rounded-xl transition-all ${gender === 'girl' ? 'bg-pink-600 shadow-lg' : 'hover:bg-white/5'}`}>
+                                            <span className="text-xl">👧</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Heroes */}
+                                <div className="mb-4">
+                                    <p className="text-sm text-magic-100 mb-2 text-right font-bold">ماذا يحب أن يكون؟</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {HEROES.map((h) => (
+                                            <button 
+                                                key={h.id}
+                                                onClick={() => setHero(h.name)}
+                                                className={`p-3 rounded-xl flex items-center gap-2 transition-all border-2 text-sm
+                                                    ${hero === h.name ? 'bg-magic-500 border-magic-300 shadow-lg scale-105' : 'bg-white/5 border-transparent hover:bg-white/10'}
+                                                `}
+                                            >
+                                                <h.icon className="w-4 h-4" /> {h.name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {/* Custom Hero Input */}
+                                    <input 
+                                        type="text" 
+                                        value={hero} 
+                                        onChange={(e) => setHero(e.target.value)}
+                                        placeholder="أو اكتب شيئاً آخر (مثلاً: أميرة، ديناصور)"
+                                        className="w-full mt-2 bg-transparent border-b border-white/20 p-2 text-sm text-center focus:border-magic-500 outline-none"
+                                    />
+                                </div>
+
+                                {/* Values */}
+                                <div>
+                                    <p className="text-sm text-magic-100 mb-2 text-right font-bold">ماذا نتعلم اليوم؟</p>
+                                    <div className="flex flex-wrap gap-2 justify-center">
+                                        {VALUES.map(v => (
+                                            <button 
+                                                key={v}
+                                                onClick={() => setValue(v)}
+                                                className={`px-4 py-2 rounded-full text-sm transition-all
+                                                    ${value === v ? 'bg-star text-black font-bold shadow-[0_0_10px_#FFD700]' : 'bg-white/10 hover:bg-white/20'}
+                                                `}
+                                            >
+                                                {v}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Generate Button */}
+                            <button 
+                                onClick={generateStory}
+                                disabled={isGenerating || !childName}
+                                className={`
+                                    w-full py-5 rounded-[2rem] font-black text-xl shadow-2xl transition-all relative overflow-hidden group
+                                    ${isGenerating || !childName ? 'bg-gray-700 cursor-not-allowed grayscale' : 'bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:scale-[1.02]'}
+                                `}
+                            >
+                                <span className="relative z-10 flex items-center justify-center gap-3">
+                                    {isGenerating ? <RefreshCw className="animate-spin" /> : <Sparkles className="animate-pulse" />}
+                                    {isGenerating ? 'جاري تأليف القصة...' : 'احكِ لي حكاية!'}
+                                </span>
+                                {/* Button Shine */}
+                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 rounded-[2rem]"></div>
+                            </button>
+
+                        </div>
+
+                        {/* Story Display (The Book) */}
+                        <div className={`relative min-h-[500px] transition-all duration-700 ${story ? 'opacity-100 translate-y-0' : 'opacity-50 translate-y-10'}`}>
+                            
+                            {/* Book Decoration */}
+                            <div className="absolute inset-0 bg-[#fff] rounded-[2rem] transform rotate-1 shadow-2xl"></div>
+                            <div className="absolute inset-0 bg-[#fdf6e3] rounded-[2rem] transform -rotate-1 shadow-inner border-8 border-magic-900/10 overflow-hidden flex flex-col">
+                                
+                                {/* Page Header */}
+                                <div className="h-16 border-b-2 border-dashed border-magic-900/10 flex items-center justify-between px-6 bg-magic-500/5">
+                                    <div className="flex gap-1">
+                                        <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                                        <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                                        <div className="w-3 h-3 rounded-full bg-green-400"></div>
+                                    </div>
+                                    <span className="text-magic-900 font-bold opacity-30 text-sm">قصة خاصة لـ {childName || '...'}</span>
+                                </div>
+
+                                {/* Content Area */}
+                                <div className="flex-1 p-8 overflow-y-auto custom-scrollbar relative">
+                                    {!story ? (
+                                        <div className="h-full flex flex-col items-center justify-center text-magic-900/30 space-y-4">
+                                            <Moon className="w-20 h-20" />
+                                            <p className="text-xl font-bold">بانتظار السحر...</p>
+                                        </div>
+                                    ) : (
+                                        <div className="animate-pop">
+                                            <h2 className="text-2xl text-magic-700 font-black mb-6 text-center">
+                                                مغامرة {childName} {hero ? `و${hero}` : ''}
+                                            </h2>
+                                            <p className="text-magic-900 story-text whitespace-pre-line text-justify font-medium">
+                                                {story}
+                                            </p>
+                                            <div className="mt-8 flex justify-center text-magic-500">
+                                                <Heart className="w-8 h-8 fill-magic-500 animate-bounce" />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Actions */}
+                                {story && (
+                                    <div className="p-4 bg-magic-500/5 flex justify-center gap-4">
+                                        <button 
+                                            onClick={() => navigator.clipboard.writeText(story)}
+                                            className="p-2 rounded-full bg-magic-100 text-magic-700 hover:bg-magic-200 transition-colors"
+                                            title="نسخ القصة"
+                                        >
+                                            <Copy className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                    </main>
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
